@@ -1,0 +1,98 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "arn": "arn:aws:iam::123456789012:user/dev-soniya",
+        "accountId": "123456789012",
+        "userName": "dev-soniya"
+      },
+      "eventTime": "2026-05-09T09:18:22Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "185.220.101.45",
+      "userAgent": "Mozilla/5.0",
+      "eventID": "11111111-1111-1111-1111-111111111111"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "arn": "arn:aws:iam::123456789012:user/dev-soniya",
+        "accountId": "123456789012",
+        "userName": "dev-soniya"
+      },
+      "eventTime": "2026-05-09T09:22:04Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateUser",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "185.220.101.45",
+      "userAgent": "aws-cli/2.15.0",
+      "requestParameters": {
+        "userName": "backup-admin"
+      },
+      "eventID": "33333333-3333-3333-3333-333333333333"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "arn": "arn:aws:iam::123456789012:user/dev-soniya",
+        "accountId": "123456789012",
+        "userName": "dev-soniya"
+      },
+      "eventTime": "2026-05-09T09:22:41Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "AttachUserPolicy",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "185.220.101.45",
+      "userAgent": "aws-cli/2.15.0",
+      "requestParameters": {
+        "userName": "backup-admin",
+        "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+      },
+      "eventID": "44444444-4444-4444-4444-444444444444"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "arn": "arn:aws:iam::123456789012:user/dev-soniya",
+        "accountId": "123456789012",
+        "userName": "dev-soniya"
+      },
+      "eventTime": "2026-05-09T09:23:12Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateAccessKey",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "185.220.101.45",
+      "userAgent": "aws-cli/2.15.0",
+      "requestParameters": {
+        "userName": "backup-admin"
+      },
+      "eventID": "55555555-5555-5555-5555-555555555555"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "arn": "arn:aws:iam::123456789012:user/build-bot",
+        "accountId": "123456789012",
+        "userName": "build-bot"
+      },
+      "eventTime": "2026-05-09T10:05:31Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "34.201.88.10",
+      "userAgent": "aws-sdk-go/1.44",
+      "requestParameters": {
+        "bucketName": "cloudtrail-log-analyzer-build-artifacts",
+        "key": "release/v1.2.1/app.tar.gz"
+      },
+      "eventID": "66666666-6666-6666-6666-666666666666"
+    }
+  ]
+}

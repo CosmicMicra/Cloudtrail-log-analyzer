@@ -1,0 +1,50 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "arn": "arn:aws:iam::123456789012:user/dev-soniya",
+        "accountId": "123456789012",
+        "userName": "dev-soniya"
+      },
+      "eventTime": "2026-05-09T13:54:12Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "185.220.101.45",
+      "userAgent": "Mozilla/5.0 Chrome/124.0",
+      "requestParameters": {
+        "loginTo": "https://console.aws.amazon.com"
+      },
+      "responseElements": {
+        "ConsoleLogin": "Success"
+      },
+      "eventID": "6f881db3-cf57-4db8-a7a8-7b04d9a13333"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "arn": "arn:aws:iam::123456789012:user/dev-soniya",
+        "accountId": "123456789012",
+        "userName": "dev-soniya"
+      },
+      "eventTime": "2026-05-09T13:56:18Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateUser",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "185.220.101.45",
+      "userAgent": "aws-cli/2.15.1",
+      "requestParameters": {
+        "userName": "backup-admin"
+      },
+      "responseElements": {
+        "user": {
+          "userName": "backup-admin"
+        }
+      },
+      "eventID": "95ad5a5c-8f64-45f3-b31c-e2cf4fca4444"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "IAMUser",
+        "accountId": "123456789012",
+        "arn": "arn:aws:iam::123456789012:user/platform-admin",
+        "userName": "platform-admin"
+      },
+      "eventTime": "2026-05-09T13:55:10Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "34.201.88.10",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) ConsoleBrowser",
+      "requestParameters": {
+        "MFAUsed": "Yes"
+      },
+      "responseElements": {
+        "ConsoleLogin": "Success"
+      },
+      "eventID": "b1001aa1-1111-4c11-9c11-000000000001"
+    },
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "IAMUser",
+        "accountId": "123456789012",
+        "arn": "arn:aws:iam::123456789012:user/platform-admin",
+        "userName": "platform-admin"
+      },
+      "eventTime": "2026-05-09T14:05:22Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateRole",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "34.201.88.10",
+      "userAgent": "aws-cli/2.15.0 Python/3.11",
+      "requestParameters": {
+        "roleName": "app-deployment-role",
+        "assumeRolePolicyDocument": "{trusted service: ec2.amazonaws.com}",
+        "tags": [
+          {
+            "Key": "Environment",
+            "Value": "Production"
+          },
+          {
+            "Key": "Ticket",
+            "Value": "CHG-44821"
+          }
+        ]
+      },
+      "responseElements": {
+        "role": {
+          "roleName": "app-deployment-role",
+          "arn": "arn:aws:iam::123456789012:role/app-deployment-role"
+        }
+      },
+      "eventID": "b1001aa1-1111-4c11-9c11-000000000002"
+    },
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "IAMUser",
+        "accountId": "123456789012",
+        "arn": "arn:aws:iam::123456789012:user/platform-admin",
+        "userName": "platform-admin"
+      },
+      "eventTime": "2026-05-09T14:08:40Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "AttachRolePolicy",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "34.201.88.10",
+      "userAgent": "aws-cli/2.15.0 Python/3.11",
+      "requestParameters": {
+        "roleName": "app-deployment-role",
+        "policyArn": "arn:aws:iam::aws:policy/AmazonEC2ReadOnlyAccess"
+      },
+      "responseElements": null,
+      "eventID": "b1001aa1-1111-4c11-9c11-000000000003"
+    }
+  ]
+}

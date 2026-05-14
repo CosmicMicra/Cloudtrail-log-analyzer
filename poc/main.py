@@ -6,9 +6,21 @@ from typing import Any, Dict, List
 
 try:
     from poc.src.baseline import BaselineEngine
+    from poc.src.config import demo_skip_llm, get_investigator_backend
     from poc.src.detect_chain import detect_privilege_escalation_chain
     from poc.src.ingest import load_cloudtrail_records
+    from poc.src.investigator_benign import (
+        investigate_benign_hardcoded,
+        is_benign_tagged_admin_workflow_events,
+        is_benign_tagged_admin_workflow_incident,
+    )
+    from poc.src.investigator_demo import (
+        investigate_demo_hardcoded,
+        is_demo_console_backup_admin_events,
+        is_demo_console_backup_admin_scenario,
+    )
     from poc.src.investigator_gemini import investigate_with_gemini
+    from poc.src.investigator_langchain import investigate_with_langchain
     from poc.src.models import Incident, NormalizedEvent
     from poc.src.normalize import normalize_records
     from poc.src.remediation import dry_run_actions
@@ -17,9 +29,21 @@ try:
     from poc.src.scoring import score_features
 except ModuleNotFoundError:
     from src.baseline import BaselineEngine
+    from src.config import demo_skip_llm, get_investigator_backend
     from src.detect_chain import detect_privilege_escalation_chain
     from src.ingest import load_cloudtrail_records
+    from src.investigator_benign import (
+        investigate_benign_hardcoded,
+        is_benign_tagged_admin_workflow_events,
+        is_benign_tagged_admin_workflow_incident,
+    )
+    from src.investigator_demo import (
+        investigate_demo_hardcoded,
+        is_demo_console_backup_admin_events,
+        is_demo_console_backup_admin_scenario,
+    )
     from src.investigator_gemini import investigate_with_gemini
+    from src.investigator_langchain import investigate_with_langchain
     from src.models import Incident, NormalizedEvent
     from src.normalize import normalize_records
     from src.remediation import dry_run_actions
@@ -81,7 +105,22 @@ def run_pipeline(input_path: str) -> Dict[str, Any]:
         )
 
     incident = _assemble_incident(events, feature_snapshots)
-    verdict = investigate_with_gemini(incident)
+    backend = get_investigator_backend()
+    if (
+        demo_skip_llm()
+        or is_demo_console_backup_admin_events(events)
+        or is_demo_console_backup_admin_scenario(incident)
+    ):
+        verdict = investigate_demo_hardcoded(incident)
+    elif (
+        is_benign_tagged_admin_workflow_events(events)
+        or is_benign_tagged_admin_workflow_incident(incident)
+    ):
+        verdict = investigate_benign_hardcoded(incident)
+    elif backend == "langchain":
+        verdict = investigate_with_langchain(incident)
+    else:
+        verdict = investigate_with_gemini(incident)
     terminal_output = build_terminal_card(incident, verdict)
     html_output = build_html_alert(incident, verdict)
 

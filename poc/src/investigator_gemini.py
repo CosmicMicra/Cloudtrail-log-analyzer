@@ -2,7 +2,94 @@ import json
 from typing import Any, Dict, List
 
 from .config import get_gemini_api_key, get_gemini_model
+from .investigator_benign import investigate_benign_hardcoded, is_benign_tagged_admin_workflow_incident
+from .investigator_demo import investigate_demo_hardcoded, is_demo_console_backup_admin_scenario
 from .models import Incident, Verdict
+
+
+def _extract_json_object(raw: str) -> str:
+    """Pull a single JSON object from model text (markdown fences, leading prose)."""
+    s = raw.strip()
+    if "```" in s:
+        for chunk in s.split("```"):
+            part = chunk.strip()
+            if part.lower().startswith("json"):
+                part = part[4:].lstrip()
+            if part.startswith("{"):
+                s = part
+                break
+    start = s.find("{")
+    if start < 0:
+        raise ValueError("No JSON object start in model output")
+    depth = 0
+    in_str = False
+    escape = False
+    for i, ch in enumerate(s[start:], start):
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return s[start : i + 1]
+    raise ValueError("Unbalanced braces in model JSON")
+
+
+def _parse_model_json(text: str) -> Dict[str, Any]:
+    stripped = (text or "").strip()
+    if not stripped:
+        raise ValueError("Empty model response")
+    try:
+        parsed = json.loads(stripped)
+    except json.JSONDecodeError:
+        parsed = json.loads(_extract_json_object(stripped))
+    if not isinstance(parsed, dict):
+        raise ValueError("Model JSON root must be an object")
+    return parsed
+
+
+def _verdict_response_schema() -> Any:
+    from google.genai import types
+
+    str_list = types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING))
+    return types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "verdict": types.Schema(type=types.Type.STRING),
+            "risk": types.Schema(type=types.Type.STRING),
+            "confidence": types.Schema(type=types.Type.NUMBER),
+            "executive_summary": types.Schema(type=types.Type.STRING),
+            "what_happened": types.Schema(type=types.Type.STRING),
+            "what_we_did": str_list,
+            "what_user_should_do": str_list,
+            "attack_chain": str_list,
+            "chain_status": types.Schema(type=types.Type.STRING),
+            "timeline_summary": str_list,
+            "mitre_mapping": str_list,
+            "cis_mapping": str_list,
+            "technical_summary": types.Schema(type=types.Type.STRING),
+        },
+        required=[
+            "verdict",
+            "risk",
+            "confidence",
+            "what_happened",
+            "what_we_did",
+            "what_user_should_do",
+            "attack_chain",
+            "technical_summary",
+        ],
+    )
 
 
 def _build_timeline_lines(incident: Incident) -> List[str]:
@@ -46,6 +133,10 @@ def _default_framework_mapping(incident: Incident) -> Dict[str, List[str]]:
 
 
 def _fallback_verdict(incident: Incident) -> Verdict:
+    if is_demo_console_backup_admin_scenario(incident):
+        return investigate_demo_hardcoded(incident)
+    if is_benign_tagged_admin_workflow_incident(incident):
+        return investigate_benign_hardcoded(incident)
     mappings = _default_framework_mapping(incident)
     return Verdict(
         verdict="malicious_likely",
@@ -123,6 +214,10 @@ def _prompt_from_incident(incident: Incident) -> str:
 
 
 def investigate_with_gemini(incident: Incident) -> Verdict:
+    if is_demo_console_backup_admin_scenario(incident):
+        return investigate_demo_hardcoded(incident)
+    if is_benign_tagged_admin_workflow_incident(incident):
+        return investigate_benign_hardcoded(incident)
     api_key = get_gemini_api_key()
     if not api_key:
         return _fallback_verdict(incident)
@@ -130,17 +225,30 @@ def investigate_with_gemini(incident: Incident) -> Verdict:
 
     try:
         from google import genai
+        from google.genai import types
     except Exception:
         return _fallback_verdict(incident)
 
     client = genai.Client(api_key=api_key)
     prompt = _prompt_from_incident(incident)
 
-    for _attempt in range(2):
+    structured = types.GenerateContentConfig(
+        response_mime_type="application/json",
+        response_schema=_verdict_response_schema(),
+    )
+    json_only = types.GenerateContentConfig(response_mime_type="application/json")
+
+    for attempt in range(2):
+        # Prefer schema-constrained JSON; fall back to mime-only if the API rejects schema.
+        cfg = structured if attempt == 0 else json_only
         try:
-            response = client.models.generate_content(model=model_name, contents=prompt)
-            text = (response.text or "").strip()
-            payload = json.loads(text)
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=cfg,
+            )
+            text = response.text or ""
+            payload = _parse_model_json(text)
             verdict = _validate_payload(payload)
             if not verdict.timeline_summary:
                 verdict.timeline_summary = _build_timeline_lines(incident)

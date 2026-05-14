@@ -6,7 +6,14 @@ from .models import NormalizedEvent
 
 def _target_from_record(record: Dict[str, Any]) -> Optional[str]:
     request_parameters = record.get("requestParameters") or {}
-    return request_parameters.get("userName") or request_parameters.get("roleName")
+    name = request_parameters.get("userName") or request_parameters.get("roleName")
+    if name:
+        return str(name)
+    response_elements = record.get("responseElements") or {}
+    user = response_elements.get("user")
+    if isinstance(user, dict) and user.get("userName"):
+        return str(user["userName"])
+    return None
 
 
 def _parse_ts(value: str) -> str:

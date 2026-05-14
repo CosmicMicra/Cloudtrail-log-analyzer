@@ -10,7 +10,11 @@ def build_terminal_card(incident: Incident, verdict: Verdict) -> str:
         verdict.what_happened,
         "",
         f"Risk: {verdict.risk}",
-        "Status: AUTO-REMEDIATED",
+        (
+            "Status: No automated containment (observation only)"
+            if str(verdict.verdict).lower() == "expected_change"
+            else "Status: AUTO-REMEDIATED"
+        ),
         "",
         "What we did:",
     ]
@@ -19,6 +23,9 @@ def build_terminal_card(incident: Incident, verdict: Verdict) -> str:
     lines.append("What you should do:")
     lines.extend([f"- {item}" for item in verdict.what_user_should_do])
     lines.append("")
-    lines.append(f"Attack chain detected: {' -> '.join(verdict.attack_chain)}")
+    if str(verdict.verdict).lower() == "expected_change":
+        lines.append(f"Observed events: {' -> '.join(verdict.attack_chain)}")
+    else:
+        lines.append(f"Attack chain detected: {' -> '.join(verdict.attack_chain)}")
     lines.append("[ View full investigation report ]")
     return "\n".join(lines)

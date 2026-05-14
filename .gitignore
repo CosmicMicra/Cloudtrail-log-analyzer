@@ -5,3 +5,5 @@ __pycache__/
 .env
 poc/output/
 *.zip
+poc/output_benign/
+poc/output_synthetic/

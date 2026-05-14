@@ -32,4 +32,13 @@ def get_gemini_model() -> str:
     return os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
 
 
+def get_investigator_backend() -> str:
+    return os.getenv("INVESTIGATOR_BACKEND", "gemini_direct").strip().lower()
+
+
+def demo_skip_llm() -> bool:
+    """When true, never call Gemini/LangChain (use offline demo verdict)."""
+    return os.getenv("DEMO_SKIP_LLM", "").strip().lower() in ("1", "true", "yes")
+
+
 _load_repo_env_file()

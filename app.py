@@ -1,10 +1,16 @@
 import json
 import os
+import sys
 import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
 from flask import Flask, render_template_string, request
+
+# Upload UI runs via `python app.py` from repo root; ensure package root is importable.
+_REPO_ROOT = Path(__file__).resolve().parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 from poc.main import run_pipeline
 
@@ -39,6 +45,7 @@ PAGE_TEMPLATE = """
     .section h3 { margin-bottom: 8px; }
     .chain-ok { color: #b30000; font-weight: bold; }
     .chain-watch { color: #8a5b00; font-weight: bold; }
+    .chain-routine { color: #1f6f3d; font-weight: bold; }
     pre { white-space: pre-wrap; word-wrap: break-word; font-size: 12px; background: #f7f7f8; padding: 12px; border-radius: 8px; }
   </style>
 </head>
@@ -65,17 +72,27 @@ PAGE_TEMPLATE = """
         <span class="risk-pill {{ risk_class }}">Risk: {{ verdict.risk }}</span>
         <span>Confidence: {{ "%.2f"|format(verdict.confidence) }}</span>
         <span>Events analyzed: {{ event_count }}</span>
+        {% if assessment_label %}
+        <span>Assessment: {{ assessment_label }}</span>
+        {% endif %}
       </div>
+      {% if baseline_note %}
+      <p class="meta">{{ baseline_note }}</p>
+      {% endif %}
       <p>{{ verdict.executive_summary or verdict.what_happened }}</p>
-      <p><strong>Status:</strong> AUTO-REMEDIATED</p>
+      <p><strong>Status:</strong> {{ investigation_status }}</p>
 
       <div class="section">
       <h3>Attack chain status</h3>
-      {% if chain_matched %}
+      {% if verdict.verdict == "expected_change" %}
+      <p class="chain-routine">{{ verdict.chain_status }}</p>
+      <p>{{ verdict.attack_chain | join(" -> ") }}</p>
+      {% elif chain_matched %}
       <p class="chain-ok">{{ verdict.chain_status }}</p>
       <p>{{ verdict.attack_chain | join(" -> ") }}</p>
       {% else %}
-      <p class="chain-watch">{{ verdict.chain_status }}</p>
+      <p class="{{ 'chain-ok' if verdict.verdict == 'malicious' else 'chain-watch' }}">{{ verdict.chain_status }}</p>
+      <p>{{ verdict.attack_chain | join(" -> ") }}</p>
       {% endif %}
       </div>
 
@@ -103,11 +120,12 @@ PAGE_TEMPLATE = """
       </div>
 
       <details>
-        <summary>See technical details</summary>
+        <summary>Technical details</summary>
         <p>{{ verdict.technical_summary }}</p>
       </details>
       <details>
-        <summary>See raw JSON</summary>
+        <summary>Download-style report (JSON)</summary>
+        <p class="meta">Same structure as <code>incident_report.json</code> from the CLI: incident plus verdict.</p>
         <pre>{{ report_json }}</pre>
       </details>
     </div>
@@ -139,6 +157,8 @@ def upload_and_run() -> str:
     error = None
     chain_matched = False
     event_count = 0
+    assessment_label = ""
+    baseline_note = ""
 
     if request.method == "POST":
         uploaded = request.files.get("cloudtrail_file")
@@ -158,6 +178,22 @@ def upload_and_run() -> str:
                 chain_matched = bool(report["incident"]["chain"]["matched"])
                 event_count = len(report["incident"]["timeline"])
                 report_json = json.dumps(report, indent=2)
+                vlabel = str(verdict.get("verdict", "")).lower()
+                if vlabel == "expected_change":
+                    assessment_label = "Expected change (benign profile)"
+                elif vlabel == "malicious":
+                    assessment_label = "Malicious / high-risk (demo profile)"
+                elif vlabel == "malicious_likely":
+                    assessment_label = "Model or fallback assessment"
+                else:
+                    assessment_label = vlabel.replace("_", " ") or "Investigator output"
+                ir = str(report["incident"].get("risk", "")).upper()
+                vr = str(verdict.get("risk", "")).upper()
+                if ir and vr and ir != vr:
+                    baseline_note = (
+                        f"Note: raw feature baseline for this upload is {ir}; the headline risk and narrative "
+                        "follow the investigator (demo/benign short-circuit or LLM), same as the CLI."
+                    )
             except Exception as exc:
                 error = f"Failed to process upload: {exc}"
             finally:
@@ -167,9 +203,12 @@ def upload_and_run() -> str:
                     pass
 
     risk_class = "risk-low"
+    investigation_status = "AUTO-REMEDIATED"
     if verdict:
         risk_value = str(verdict.get("risk", "LOW")).upper()
         risk_class = {"HIGH": "risk-high", "MEDIUM": "risk-medium", "LOW": "risk-low"}.get(risk_value, "risk-low")
+        if verdict.get("verdict") == "expected_change":
+            investigation_status = "No automated containment (observation only)"
 
     return render_template_string(
         PAGE_TEMPLATE,
@@ -179,6 +218,9 @@ def upload_and_run() -> str:
         chain_matched=chain_matched,
         event_count=event_count,
         risk_class=risk_class,
+        investigation_status=investigation_status,
+        assessment_label=assessment_label,
+        baseline_note=baseline_note,
     )
 
 
